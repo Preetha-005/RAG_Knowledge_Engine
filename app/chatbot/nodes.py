@@ -122,6 +122,21 @@ def _extract_user_name(text: str) -> Optional[str]:
     return None
 
 
+def _is_name_refusal(text: str) -> bool:
+    """Detect when the user prefers not to share their name."""
+    t = " ".join(re.findall(r"[a-z']+", text.lower())).strip()
+    exact_refusals = {"no", "nope", "nah", "skip", "pass", "no thanks", "no thank you", "never mind", "nevermind"}
+    if t in exact_refusals:
+        return True
+    phrase_refusals = [
+        "prefer not", "don't want to", "dont want to", "do not want to",
+        "rather not", "won't share", "wont share", "not sharing",
+        "no name", "call me nothing", "stay anonymous", "anonymous",
+        "not telling", "none of your business", "just move on", "skip the name",
+    ]
+    return any(p in t for p in phrase_refusals)
+
+
 def _trim_history(messages: List[BaseMessage], max_messages: int = 20) -> List[BaseMessage]:
     """Keep the last N messages to prevent context overflow while preserving flow."""
     if len(messages) <= max_messages:
@@ -235,6 +250,19 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
     last_user_msg = _get_last_user_message(messages).strip()
     existing_name = state.get("user_name")
     detected_name = _extract_user_name(last_user_msg) or existing_name
+    name_declined = bool(state.get("name_declined"))
+    name_asked = bool(state.get("name_asked"))
+
+    # Fast-path: user declines to share their name -> handle politely and never ask again
+    if not detected_name and _is_name_refusal(last_user_msg):
+        logger.info("[classify_intent] Fast-path detected name refusal -> greeting_smalltalk")
+        return {
+            "intent": "greeting_smalltalk",
+            "category_filter": None,
+            "user_name": None,
+            "name_declined": True,
+            "name_asked": True,
+        }
 
     # Fast heuristic check for gibberish
     if is_gibberish(last_user_msg):
@@ -243,6 +271,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
             "intent": "out_of_scope",
             "category_filter": None,
             "user_name": detected_name,
+            "name_declined": name_declined,
+            "name_asked": name_asked,
         }
 
     # Fast heuristic check for frustration
@@ -252,6 +282,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
             "intent": "out_of_scope",
             "category_filter": None,
             "user_name": detected_name,
+            "name_declined": name_declined,
+            "name_asked": name_asked,
         }
 
     # Fast heuristic check for common smalltalk / thanks / ok / cool / great / nice
@@ -263,6 +295,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
             "intent": "greeting_smalltalk",
             "category_filter": None,
             "user_name": detected_name,
+            "name_declined": name_declined,
+            "name_asked": name_asked,
         }
 
     llm = get_llm()
@@ -298,6 +332,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         "intent": intent,
         "category_filter": cat_filter,
         "user_name": detected_name,
+        "name_declined": name_declined,
+        "name_asked": name_asked,
     }
 
 
@@ -306,7 +342,7 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
 async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     """
     Reply warmly and naturally to greetings, name introductions, and pleasantries.
-    Uses LLM with SMALLTALK_PROMPT for friendly, varied replies (except short goodbyes).
+    If the user declines to share their name, acknowledge politely and move on without asking again.
     NO retrieval.
     """
     messages = state.get("messages", [])
@@ -314,7 +350,18 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     q = raw_query.lower()
     clean_q = "".join(c for c in q if c.isalnum() or c.isspace()).strip()
     user_name = state.get("user_name")
-    name_label = user_name if user_name else "Unknown"
+    name_declined = bool(state.get("name_declined"))
+    name_asked = bool(state.get("name_asked"))
+    just_declined = not user_name and _is_name_refusal(raw_query)
+
+    if user_name:
+        name_status = f"Known: {user_name}"
+    elif just_declined:
+        name_status = "User just declined to share their name — say that's completely fine and move on. DO NOT ask for their name."
+    elif name_declined or name_asked:
+        name_status = "Unknown (already asked or declined) — DO NOT ask for their name."
+    else:
+        name_status = "Unknown — Ask once casually"
 
     # 1. Goodbye -> short goodbye, no re-introduction, no example questions
     if any(bye_word in clean_q for bye_word in ["bye", "goodbye", "see you", "farewell"]):
@@ -322,7 +369,7 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     else:
         try:
             llm = get_llm()
-            sys_prompt = SMALLTALK_PROMPT.format(user_name=name_label)
+            sys_prompt = SMALLTALK_PROMPT.format(name_status=name_status)
             resp = await llm.ainvoke([
                 SystemMessage(content=sys_prompt),
                 HumanMessage(content=raw_query),
@@ -331,11 +378,14 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
         except Exception as exc:
             logger.warning("[respond_smalltalk] LLM fallback due to: %s", exc)
             greeting_name = f" {user_name}" if user_name else ""
-            if any(thx in clean_q for thx in ["thanks", "thank you", "thx", "ok", "cool", "great", "nice", "awesome"]):
+            if just_declined:
+                answer = "That's completely fine! How can I help you explore Accenture today?"
+            elif any(thx in clean_q for thx in ["thanks", "thank you", "thx", "ok", "cool", "great", "nice", "awesome"]):
                 answer = f"You're welcome{', ' + user_name if user_name else ''}! What else would you like to explore about Accenture?"
+            elif not user_name and not name_declined and not name_asked:
+                answer = "Hello! How can I help you explore Accenture today? By the way, what should I call you?"
             else:
-                ask_name = "" if user_name else " By the way, what's your name?"
-                answer = f"Hello{greeting_name}! How can I help you explore Accenture today?{ask_name}"
+                answer = f"Hello{greeting_name}! How can I help you explore Accenture today?"
 
     logger.info("[respond_smalltalk] Generated smalltalk reply (%d chars)", len(answer))
     return {
@@ -343,6 +393,8 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
         "answer": answer,
         "sources": [],
         "answering_node": "respond_smalltalk",
+        "name_asked": True,
+        "name_declined": name_declined or just_declined,
     }
 
 

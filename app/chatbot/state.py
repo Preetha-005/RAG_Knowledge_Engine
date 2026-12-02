@@ -23,3 +23,5 @@ class ChatState(TypedDict):
     sources: list[dict]
     answering_node: str
     user_name: Optional[str]
+    name_asked: Optional[bool]
+    name_declined: Optional[bool]
