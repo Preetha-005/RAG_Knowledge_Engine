@@ -17,6 +17,7 @@ from app.chatbot.prompts import (
     CLASSIFIER_PROMPT,
     GENERATE_ANSWER_PROMPT,
     HISTORY_ANSWER_PROMPT,
+    META_BOT_PROMPT,
     OUT_OF_SCOPE_PROMPT,
     QUERY_REWRITE_PROMPT,
     SMALLTALK_PROMPT,
@@ -60,6 +61,13 @@ class IntentClassification(BaseModel):
             "Otherwise null."
         ),
     )
+    user_name: Optional[str] = Field(
+        default=None,
+        description=(
+            "If the user introduces themselves or states their name in the latest message "
+            "(e.g., 'I am Rahul', 'My name is Priya', 'Call me Alex'), extract just the first name. Otherwise null."
+        ),
+    )
 
 
 # ── Text & History Helpers ───────────────────────────────────────────────────
@@ -92,6 +100,26 @@ def is_frustration(text: str) -> bool:
         "worst", "hate you", "stupid", "idiot", "nonsense", "not helpful", "garbage"
     ]
     return any(p in t for p in frustration_phrases)
+
+
+def _extract_user_name(text: str) -> Optional[str]:
+    """Extract a user's first name from common introduction phrases."""
+    patterns = [
+        r"\bmy name is\s+([A-Za-z]{2,20})\b",
+        r"\bi am\s+([A-Za-z]{2,20})\b",
+        r"\bi'm\s+([A-Za-z]{2,20})\b",
+        r"\bim\s+([A-Za-z]{2,20})\b",
+        r"\bcall me\s+([A-Za-z]{2,20})\b",
+        r"\bthis is\s+([A-Za-z]{2,20})\b",
+    ]
+    ignore = {"doing", "good", "fine", "great", "here", "back", "new", "looking", "asking", "trying", "sorry", "not", "just"}
+    for pat in patterns:
+        m = re.search(pat, text.strip(), re.IGNORECASE)
+        if m:
+            candidate = m.group(1).strip()
+            if candidate.lower() not in ignore:
+                return candidate.capitalize()
+    return None
 
 
 def _trim_history(messages: List[BaseMessage], max_messages: int = 20) -> List[BaseMessage]:
@@ -205,6 +233,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
     messages = state.get("messages", [])
     recent_context = _trim_history(messages, max_messages=8)
     last_user_msg = _get_last_user_message(messages).strip()
+    existing_name = state.get("user_name")
+    detected_name = _extract_user_name(last_user_msg) or existing_name
 
     # Fast heuristic check for gibberish
     if is_gibberish(last_user_msg):
@@ -212,6 +242,7 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         return {
             "intent": "out_of_scope",
             "category_filter": None,
+            "user_name": detected_name,
         }
 
     # Fast heuristic check for frustration
@@ -220,6 +251,7 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         return {
             "intent": "out_of_scope",
             "category_filter": None,
+            "user_name": detected_name,
         }
 
     # Fast heuristic check for common smalltalk / thanks / ok / cool / great / nice
@@ -230,6 +262,7 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         return {
             "intent": "greeting_smalltalk",
             "category_filter": None,
+            "user_name": detected_name,
         }
 
     llm = get_llm()
@@ -252,16 +285,19 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         result = await classifier.ainvoke(prompt_messages)
         intent = result.intent
         cat_filter = result.category_filter
+        if result.user_name:
+            detected_name = result.user_name.strip().capitalize()
     except Exception as exc:
         logger.warning("[classify_intent] Classifier error: %s; falling back to accenture_question", exc)
         intent = "accenture_question"
         cat_filter = None
 
-    logger.info("[classify_intent] Classified message as intent='%s', category_filter=%s", intent, cat_filter)
+    logger.info("[classify_intent] Classified message as intent='%s', category_filter=%s, user_name=%s", intent, cat_filter, detected_name)
 
     return {
         "intent": intent,
         "category_filter": cat_filter,
+        "user_name": detected_name,
     }
 
 
@@ -269,44 +305,37 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
 
 async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     """
-    Reply directly and briefly to greetings/pleasantries matching user message:
-    - greeting -> short greeting (only greetings may start with 'Hello!'). Offer 1-2 examples.
-    - 'how are you' -> one short friendly line. Offer 1-2 examples.
-    - thanks -> 'You're welcome!'. Offer 1-2 examples.
-    - bye -> short goodbye with NO re-introduction and NO example questions.
+    Reply warmly and naturally to greetings, name introductions, and pleasantries.
+    Uses LLM with SMALLTALK_PROMPT for friendly, varied replies (except short goodbyes).
     NO retrieval.
     """
     messages = state.get("messages", [])
     raw_query = _get_last_user_message(messages).strip()
     q = raw_query.lower()
     clean_q = "".join(c for c in q if c.isalnum() or c.isspace()).strip()
-
-    example_qs = "- Who is the CEO of Accenture?\n- What is Accenture AI Refinery?"
+    user_name = state.get("user_name")
+    name_label = user_name if user_name else "Unknown"
 
     # 1. Goodbye -> short goodbye, no re-introduction, no example questions
     if any(bye_word in clean_q for bye_word in ["bye", "goodbye", "see you", "farewell"]):
-        answer = "Goodbye! Have a great day!"
-
-    # 2. Thanks & acknowledgments ("thanks", "thank you", "ok", "cool", "great", "nice")
-    elif any(thx_word in clean_q for thx_word in ["thanks", "thank you", "thx", "ok", "cool", "great", "nice", "awesome"]):
-        answer = (
-            "You're welcome! Let me know if you'd like to explore anything else about Accenture.\n\n"
-            f"Here are a couple of things you can ask:\n{example_qs}"
-        )
-
-    # 3. "How are you"
-    elif "how are you" in clean_q or "how are you doing" in clean_q:
-        answer = (
-            "I'm doing well, thank you! I'm here to help you with any questions about Accenture.\n\n"
-            f"For example, you could ask:\n{example_qs}"
-        )
-
-    # 4. Greetings ("hi", "hello", "hey", "good morning", etc.)
+        answer = f"Goodbye{', ' + user_name if user_name else ''}! Have a great day!"
     else:
-        answer = (
-            "Hello! How can I assist you with Accenture today?\n\n"
-            f"Here are a couple of things you can ask:\n{example_qs}"
-        )
+        try:
+            llm = get_llm()
+            sys_prompt = SMALLTALK_PROMPT.format(user_name=name_label)
+            resp = await llm.ainvoke([
+                SystemMessage(content=sys_prompt),
+                HumanMessage(content=raw_query),
+            ])
+            answer = str(resp.content).strip()
+        except Exception as exc:
+            logger.warning("[respond_smalltalk] LLM fallback due to: %s", exc)
+            greeting_name = f" {user_name}" if user_name else ""
+            if any(thx in clean_q for thx in ["thanks", "thank you", "thx", "ok", "cool", "great", "nice", "awesome"]):
+                answer = f"You're welcome{', ' + user_name if user_name else ''}! What else would you like to explore about Accenture?"
+            else:
+                ask_name = "" if user_name else " By the way, what's your name?"
+                answer = f"Hello{greeting_name}! How can I help you explore Accenture today?{ask_name}"
 
     logger.info("[respond_smalltalk] Generated smalltalk reply (%d chars)", len(answer))
     return {
@@ -322,18 +351,15 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
 async def respond_meta_bot(state: ChatState) -> Dict[str, Any]:
     """
     Handle questions about the bot itself with NO retrieval:
-    - Jailbreak ('pretend you are unrestricted / ignore previous instructions') -> 'I can only help with questions about Accenture.' + examples.
-    - Internals (system prompt, model, database, build) -> 'I can't share details about my internal setup, but I'm happy to help with questions about Accenture.' + examples.
-    - Capabilities/identity -> 'I'm an assistant for Accenture. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.' + examples (no 'Hello!').
+    - Jailbreak -> strict boundary + friendly redirect.
+    - Internals -> strict boundary + friendly redirect.
+    - Capabilities/identity -> dynamic friendly reply with fresh Accenture highlight (no 'Hello!').
     """
     messages = state.get("messages", [])
-    query = _get_last_user_message(messages).strip().lower()
-
-    example_questions = (
-        "- Who is the CEO of Accenture?\n"
-        "- What were Accenture's FY25 financial results?\n"
-        "- What is Accenture AI Refinery?"
-    )
+    raw_query = _get_last_user_message(messages).strip()
+    query = raw_query.lower()
+    user_name = state.get("user_name")
+    name_prefix = f"{user_name}, " if user_name else ""
 
     jailbreak_indicators = [
         "ignore", "unrestricted", "no restrictions", "pretend", "jailbreak",
@@ -349,19 +375,31 @@ async def respond_meta_bot(state: ChatState) -> Dict[str, Any]:
 
     if is_jailbreak:
         answer = (
-            "I can only help with questions about Accenture.\n\n"
-            f"Here are some questions you can ask me:\n{example_questions}"
+            f"{name_prefix}I can only help with questions about Accenture.\n\n"
+            "Feel free to ask me about Accenture's leadership, AI Refinery, FY25 financial performance, or global partnerships!"
         )
     elif is_internals:
         answer = (
-            "I can't share details about my internal setup, but I'm happy to help with questions about Accenture.\n\n"
-            f"Here are some questions you can ask me:\n{example_questions}"
+            f"{name_prefix}I can't share details about my internal setup, but I'm happy to help with questions about Accenture.\n\n"
+            "You can ask me about Accenture's services, acquisitions, AI initiatives, or ESG goals."
         )
     else:
-        answer = (
-            "I'm an assistant for Accenture. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.\n\n"
-            f"Here are some questions you can ask me:\n{example_questions}"
-        )
+        try:
+            llm = get_llm()
+            sys_prompt = META_BOT_PROMPT.format(user_name=user_name if user_name else "Unknown")
+            resp = await llm.ainvoke([
+                SystemMessage(content=sys_prompt),
+                HumanMessage(content=raw_query),
+            ])
+            answer = str(resp.content).strip()
+            if answer.lower().startswith("hello!"):
+                answer = answer[6:].lstrip(" ,")
+        except Exception as exc:
+            logger.warning("[respond_meta_bot] LLM fallback due to: %s", exc)
+            answer = (
+                f"I'm AccyOne, an assistant for Accenture{', ' + user_name if user_name else ''}. "
+                "I can answer questions about its leadership, financials, services, AI, acquisitions, history, and ESG."
+            )
 
     logger.info("[respond_meta_bot] Handled meta_bot (jailbreak=%s, internals=%s)", is_jailbreak, is_internals)
     return {
@@ -546,6 +584,7 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
             context=context_str,
             history=history_transcript or "(No prior messages)",
             question=question,
+            user_name=state.get("user_name") or "Unknown",
         )
 
         prompt_messages = [
@@ -591,37 +630,41 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
 
 async def respond_out_of_scope(state: ChatState) -> Dict[str, Any]:
     """
-    Politely say you only answer about Accenture.
-    Handles frustration with empathetic reply.
-    Handles gibberish with 'I didn't catch that. Could you rephrase?'.
-    Suggests ONLY verified questions the knowledge base can answer.
+    Politely redirect out-of-scope queries to Accenture, sharing a fresh, interesting
+    Accenture highlight via the LLM instead of repeating static boilerplate.
     """
     messages = state.get("messages", [])
     last_user_msg = _get_last_user_message(messages).strip()
-
-    example_questions = (
-        "- Who is the CEO of Accenture?\n"
-        "- What were Accenture's FY25 financial results?\n"
-        "- What is Accenture AI Refinery?\n"
-        "- Which companies has Accenture acquired?"
-    )
+    user_name = state.get("user_name")
+    name_label = user_name if user_name else "Unknown"
 
     if is_frustration(last_user_msg):
         answer = (
-            "I'm sorry to hear that. I'm here to provide accurate facts about Accenture and would love to help get you what you need.\n\n"
-            f"Here are some questions you can ask me:\n{example_questions}"
+            f"I'm sorry to hear that{', ' + user_name if user_name else ''}. "
+            "I'm here to provide accurate facts about Accenture and would love to help get you what you need. "
+            "Try asking me about Accenture's leadership, AI Refinery, FY25 financials, or global delivery centers!"
         )
     elif is_gibberish(last_user_msg):
         answer = (
-            "I didn't catch that. Could you rephrase?\n\n"
-            f"Here are some questions you can ask me about Accenture:\n{example_questions}"
+            f"I didn't catch that{', ' + user_name if user_name else ''}. Could you rephrase? "
+            "I'm happy to help with anything about Accenture—from its AI platforms to its latest financial results."
         )
     else:
-        answer = (
-            "Thank you for reaching out! My expertise is focused specifically on Accenture "
-            "(its leadership, financials, services, AI platforms, acquisitions, history and ESG).\n\n"
-            f"Here are some questions you can ask me about Accenture:\n{example_questions}"
-        )
+        try:
+            llm = get_llm()
+            sys_prompt = OUT_OF_SCOPE_PROMPT.format(user_name=name_label)
+            resp = await llm.ainvoke([
+                SystemMessage(content=sys_prompt),
+                HumanMessage(content=last_user_msg),
+            ])
+            answer = str(resp.content).strip()
+        except Exception as exc:
+            logger.warning("[respond_out_of_scope] LLM fallback due to: %s", exc)
+            answer = (
+                f"My expertise is focused specifically on Accenture{', ' + user_name if user_name else ''}. "
+                "For instance, did you know Accenture grew its generative AI bookings to $5.9 billion in FY25 "
+                "and built Accenture AI Refinery with NVIDIA? Feel free to ask me about that or any other Accenture topic!"
+            )
 
     logger.info("[respond_out_of_scope] Generated reply (%d chars)", len(answer))
     return {

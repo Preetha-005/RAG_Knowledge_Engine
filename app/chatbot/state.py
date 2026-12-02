@@ -22,3 +22,4 @@ class ChatState(TypedDict):
     answer: str
     sources: list[dict]
     answering_node: str
+    user_name: Optional[str]

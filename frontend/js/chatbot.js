@@ -266,7 +266,7 @@
         if (welcome) {
             const bubble = welcome.querySelector('.msg-bubble');
             if (bubble) bubble.innerHTML =
-                'Session reset. New conversation started. How can I help you with <strong>Accenture</strong> today?';
+                'Session reset! What\'s your name, or how can I help you with <strong>Accenture</strong> today?';
             const metaEl = welcome.querySelector('.msg-meta span:last-child');
             if (metaEl) metaEl.textContent = now();
         }
