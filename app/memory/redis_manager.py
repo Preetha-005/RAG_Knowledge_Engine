@@ -61,7 +61,7 @@ class RedisManager:
             logger.info("Redis connection closed.")
 
     async def ping(self) -> bool:
-        """Health check — returns True if Redis responds."""
+        """Health check - returns True if Redis responds."""
         try:
             if self._client:
                 await self._client.ping()

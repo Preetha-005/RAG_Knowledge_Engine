@@ -1,11 +1,12 @@
 #!/usr/bin/env python
 """
-Ingest Infosys Knowledge Base into ChromaDB.
+Ingest Accenture Knowledge Base into ChromaDB (AccyOne collection).
 
-Reads 100 chunks from infosys_chroma_100_chunks.jsonl,
+Reads chunks from data/accenture_chroma_chunks.jsonl,
 generates dense vector embeddings using OpenAI (via EmbeddingServiceV2),
-and uploads (upserts) them with complete metadata into your ChromaDB collection.
+and uploads (upserts) them with complete metadata into the AccyOne ChromaDB collection.
 """
+import argparse
 import json
 import logging
 import os
@@ -30,11 +31,24 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
 )
-logger = logging.getLogger("ingest_infosys")
+logger = logging.getLogger("ingest_accenture")
 
 
 def main():
-    jsonl_path = ROOT_DIR / "infosys_chroma_100_chunks.jsonl"
+    parser = argparse.ArgumentParser(description="Ingest Accenture Knowledge Base into ChromaDB AccyOne collection")
+    parser.add_argument(
+        "--file",
+        default=str(ROOT_DIR / "data" / "accenture_chroma_chunks.jsonl"),
+        help="Path to the Accenture JSONL knowledge file",
+    )
+    parser.add_argument(
+        "--collection",
+        default=None,
+        help="Override target ChromaDB collection name (defaults to CHROMA_COLLECTION_NAME or AccyOne)",
+    )
+    args = parser.parse_args()
+
+    jsonl_path = Path(args.file)
     if not jsonl_path.exists():
         logger.error("Cannot find %s", jsonl_path)
         sys.exit(1)
@@ -55,9 +69,10 @@ def main():
     database = os.getenv("CHROMA_CLOUD_DATABASE") or os.getenv("CHROMA_DATABASE") or "default_database"
     cloud_host = os.getenv("CHROMA_CLOUD_HOST")
     collection_name = (
-        os.getenv("CHROMA_COLLECTION_NAME")
+        args.collection
+        or os.getenv("CHROMA_COLLECTION_NAME")
         or os.getenv("CHROMA_COLLECTION_V2")
-        or "InfosysCollection_v2"
+        or "AccyOne"
     )
     metric = os.getenv("CHROMA_DISTANCE_METRIC", "cosine")
 
@@ -109,14 +124,14 @@ def main():
             "tags": str(r.get("tags", "")),
             "created_at": str(r.get("created_at", "")),
             "title": str(r.get("title", "")),
-            "source": str(r.get("source", "")),
+            "source": str(r.get("source", "https://www.accenture.com")),
             "as_of": str(r.get("as_of", "")),
         }
         metadatas.append(meta)
 
     # 5. Batch upsert into Chroma
     batch_size = 50
-    logger.info("Upserting %d records into Chroma in batches of %d...", len(ids), batch_size)
+    logger.info("Upserting %d records into Chroma collection '%s' in batches of %d...", len(ids), collection.name, batch_size)
     for i in range(0, len(ids), batch_size):
         end = min(i + batch_size, len(ids))
         collection.upsert(
@@ -140,4 +155,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

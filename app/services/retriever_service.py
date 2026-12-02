@@ -1,6 +1,6 @@
 """
 V2 Retrieval Service.
-Implements multi-stage semantic retrieval using text-embedding-3-large over InfyOne / Infosys collection.
+Implements multi-stage semantic retrieval using text-embedding-3-large over AccyOne / Accenture collection.
 
 Architecture:
 1. Candidate Generation: Vector search using Chroma cosine distance.
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 STOP_WORDS = {
     "what", "when", "where", "which", "who", "whom", "whose", "why",
-    "how", "the", "and", "for", "infyone", "infosys",
+    "how", "the", "and", "for", "accyone", "accenture",
     "does", "can", "are", "about", "with", "from", "that", "this", "tell",
     "me", "is", "a", "an", "in", "to", "of", "do", "much"
 }
@@ -206,7 +206,7 @@ class RetrieverV2:
         for i, doc in enumerate(documents, 1):
             title = doc.title or "Document"
             cat = f" [{doc.category.upper()}]" if doc.category else ""
-            block = f"[Context Document {i} — {title}{cat}]\n{doc.content}"
+            block = f"[Context Document {i} - {title}{cat}]\n{doc.content}"
             context_blocks.append(block)
 
         return "\n\n---\n\n".join(context_blocks)

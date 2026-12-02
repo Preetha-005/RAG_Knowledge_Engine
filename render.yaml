@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: infyone-ai-chatbot
+    name: accyone-ai-chatbot
     env: python
     region: oregon
     plan: free
@@ -10,7 +10,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: APP_NAME
-        value: "InfyOne"
+        value: "AccyOne"
       - key: APP_ENV
         value: "production"
       - key: APP_DEBUG
@@ -38,7 +38,7 @@ services:
       - key: CHROMA_DATABASE
         sync: false
       - key: CHROMA_COLLECTION_NAME
-        value: "InfyOne"
+        value: "AccyOne"
       - key: CHROMA_DISTANCE_METRIC
         value: "cosine"
       - key: EMBEDDING_PROVIDER

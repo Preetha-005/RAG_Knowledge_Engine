@@ -1,6 +1,6 @@
 @echo off
 REM ===========================================================================
-REM  InfyOne AI Chatbot - run.bat
+REM  AccyOne AI Chatbot - run.bat
 REM  Loads all variables from .env into the current terminal session,
 REM  then starts the FastAPI backend (which also serves the frontend).
 REM
@@ -81,7 +81,7 @@ REM ---------------------------------------------------------------------------
 if /i "%CMD%"=="ingest-only" (
     echo  Running document ingestion ...
     echo  -------------------------------------------------
-    %PYTHON% scripts/ingest.py
+    %PYTHON% scripts/ingest_accenture.py
     echo.
     echo  [OK] Ingestion complete. Run run.bat to start the server.
     exit /b %ERRORLEVEL%
@@ -93,7 +93,7 @@ REM ---------------------------------------------------------------------------
 if /i "%CMD%"=="ingest" (
     echo  Running document ingestion before starting server ...
     echo  -------------------------------------------------
-    %PYTHON% scripts/ingest.py
+    %PYTHON% scripts/ingest_accenture.py
     if %ERRORLEVEL% neq 0 (
         echo  [ERROR] Ingestion failed. Fix the errors above before starting.
         exit /b 1

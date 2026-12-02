@@ -1,6 +1,6 @@
 """
 V2 ChromaDB Service.
-Manages Chroma Cloud connection and operations for InfyOne / Infosys collection.
+Manages Chroma Cloud connection and operations for AccyOne / Accenture collection.
 
 STRICT SAFETY POLICY:
 The legacy collection is protected.
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 # ── Safety Configuration ─────────────────────────────────────────────────────
 PROTECTED_COLLECTION = os.getenv("CHROMA_PROTECTED_COLLECTION", "legacy_protected_collection")
-DEFAULT_V2_COLLECTION = "InfyOne"
+DEFAULT_V2_COLLECTION = "AccyOne"
 
 
 def assert_safe_collection(collection_name: str, operation: str = "modify") -> None:
@@ -154,7 +154,7 @@ class ChromaServiceV2:
         batch_size: int = 100,
     ) -> Tuple[int, int]:
         """
-        Idempotently ingest records into InfyOne collection.
+        Idempotently ingest records into AccyOne collection.
 
         Returns:
             Tuple[int, int]: (inserted_count, updated_or_skipped_count)
@@ -206,6 +206,8 @@ class ChromaServiceV2:
                 "tags": str(record.get("tags", "")),
                 "created_at": str(record.get("created_at", "")),
                 "title": str(record.get("title", "")),
+                "source": str(record.get("source", "https://www.accenture.com")),
+                "as_of": str(record.get("as_of", "")),
             }
 
             if doc_id in existing_ids:

@@ -11,7 +11,7 @@ from app.services.retriever_service import RetrievedDocument
 
 logger = logging.getLogger(__name__)
 
-V2_GROUNDED_SYSTEM_PROMPT = """You are InfyOne, the official AI Knowledge Assistant for Infosys operating in strict grounded mode.
+V2_GROUNDED_SYSTEM_PROMPT = """You are AccyOne, the official AI Knowledge Assistant for Accenture operating in strict grounded mode.
 
 CRITICAL GROUNDING RULES:
 1. Answer the user's question using ONLY the facts explicitly stated in the RETRIEVED KNOWLEDGE BASE CONTEXT provided below.
@@ -19,7 +19,7 @@ CRITICAL GROUNDING RULES:
 3. NEVER invent or hallucinate facts, numbers, dates, statistics, URLs, emails, leadership names, service names, platform names, or facilities.
 4. DO NOT extrapolate lists. For example, if the context lists specific clients, services, or platforms, list ONLY those exact ones. Never mention unlisted entities unless they are verbatim in the context.
 5. If the retrieved context is empty, unrelated, or does not contain enough information to answer the question accurately, you MUST state explicitly:
-   "I'm sorry, that information is not available in the InfyOne knowledge base. Please visit the official Infosys website (www.infosys.com) or contact Infosys directly for further assistance."
+   "I'm sorry, that information is not available in the AccyOne knowledge base. Please visit the official Accenture website (www.accenture.com) or contact Accenture directly for further assistance."
 6. Maintain a helpful, professional, and clear tone. Cite or refer to the specific document title when appropriate.
 """
 
@@ -67,8 +67,8 @@ class GroundedGeneratorV2:
         """
         if not context or not context.strip():
             return (
-                "I'm sorry, that information is not available in the InfyOne knowledge base. "
-                "Please visit the official Infosys website (www.infosys.com) or contact Infosys "
+                "I'm sorry, that information is not available in the AccyOne knowledge base. "
+                "Please visit the official Accenture website (www.accenture.com) or contact Accenture "
                 "directly for further assistance."
             )
 

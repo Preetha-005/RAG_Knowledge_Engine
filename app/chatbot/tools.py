@@ -1,5 +1,5 @@
 """
-LangChain tools for the Infosys AI Chatbot.
+LangChain tools for the Accenture AI Chatbot.
 Exposes retrieval over the ChromaDB collection without hard category filtering,
 using category as a soft ranking hint, deprioritizing FAQ chunks in favor of
 authoritative non-FAQ knowledge, with automatic de-duplication and logging.
@@ -21,13 +21,13 @@ VALID_CATEGORIES = {
 }
 
 
-def retrieve_infosys_documents(
+def retrieve_accenture_documents(
     query: str,
     category: Optional[str] = None,
     top_k: int = 8,
 ) -> Tuple[List[Dict[str, Any]], str]:
     """
-    Execute semantic search over the Infosys Chroma collection.
+    Execute semantic search over the Accenture Chroma collection.
     - Soft ranking boost for category matches.
     - FAQ chunks have source set to 'curated-faq' and are ranked lower so primary chunks are preferred.
     - De-duplicates chunks.
@@ -60,9 +60,9 @@ def retrieve_infosys_documents(
 
         for doc_id, text, meta, dist in zip(ids, docs, metas, distances):
             meta_dict = meta or {}
-            title = meta_dict.get("title") or "Infosys Document"
+            title = meta_dict.get("title") or "Accenture Document"
             cat = str(meta_dict.get("category") or "general").lower()
-            source = meta_dict.get("source") or "https://www.infosys.com"
+            source = meta_dict.get("source") or "https://www.accenture.com"
             as_of = meta_dict.get("as_of") or "N/A"
 
             # Requirement: Change source metadata of FAQ chunks to 'curated-faq'
@@ -133,15 +133,15 @@ def retrieve_infosys_documents(
 
 
 @tool
-def search_infosys_knowledge_base(query: str, category: Optional[str] = None) -> str:
+def search_accenture_knowledge_base(query: str, category: Optional[str] = None) -> str:
     """
-    Search the official Infosys knowledge base for facts about Infosys.
+    Search the official Accenture knowledge base for facts about Accenture.
     """
-    _, context = retrieve_infosys_documents(query, category=category, top_k=8)
+    _, context = retrieve_accenture_documents(query, category=category, top_k=8)
     if not context:
-        return "No matching documents found in the Infosys knowledge base."
+        return "No matching documents found in the Accenture knowledge base."
     return context
 
 
 # Backwards compatibility alias
-search_infyone_knowledge_base = search_infosys_knowledge_base
+search_accyone_knowledge_base = search_accenture_knowledge_base

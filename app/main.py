@@ -1,5 +1,5 @@
 """
-FastAPI application entry point for the InfyOne / Infosys AI Chatbot.
+FastAPI application entry point for the AccyOne / Accenture AI Chatbot.
 
 All configuration is sourced from .env via app.core.config.Settings.
 APP_HOST, APP_PORT, APP_ENV, APP_CORS_ORIGINS, APP_ALLOWED_HOSTS, etc. are read from .env.
@@ -55,7 +55,7 @@ async def lifespan(app: FastAPI):
     try:
         await redis_manager.connect()
     except Exception as exc:
-        logger.warning("Redis unavailable at startup: %s — session memory will not work.", exc)
+        logger.warning("Redis unavailable at startup: %s - session memory will not work.", exc)
 
     # Pre-warm the V2 Chroma connection
     try:
@@ -131,7 +131,7 @@ if FRONTEND_DIR.exists():
 
 @app.get("/login", include_in_schema=False)
 async def login_page(request: Request):
-    """Serve the InfyOne Enterprise Login Portal."""
+    """Serve the AccyOne Enterprise Login Portal."""
     if getattr(settings, "AUTH_REQUIRED", True):
         user = get_current_user(request)
         if user:
@@ -151,7 +151,7 @@ async def login_page(request: Request):
 
 @app.get("/", include_in_schema=False)
 async def root(request: Request):
-    """Serve the main InfyOne Console (protected by authentication)."""
+    """Serve the main AccyOne Console (protected by authentication)."""
     if getattr(settings, "AUTH_REQUIRED", True):
         user = get_current_user(request)
         if not user:
@@ -162,7 +162,7 @@ async def root(request: Request):
         return FileResponse(
             str(index_file),
             headers={
-                # Always fetch fresh HTML — prevents stale UI after redeploys
+                # Always fetch fresh HTML - prevents stale UI after redeploys
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Pragma": "no-cache",
                 "Expires": "0",
@@ -185,7 +185,7 @@ async def health_check():
     }
 
 
-# ── Direct run (python -m app.main) — reads APP_HOST/APP_PORT ────
+# ── Direct run (python -m app.main) - reads APP_HOST/APP_PORT ────
 if __name__ == "__main__":
     import os
     import uvicorn

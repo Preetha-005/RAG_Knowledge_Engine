@@ -1,5 +1,5 @@
 """
-LangGraph node implementations for the Infosys AI Chatbot workflow.
+LangGraph node implementations for the Accenture AI Chatbot workflow.
 """
 import logging
 import re
@@ -23,7 +23,7 @@ from app.chatbot.prompts import (
     SYSTEM_PROMPT,
 )
 from app.chatbot.state import ChatState
-from app.chatbot.tools import retrieve_infosys_documents
+from app.chatbot.tools import retrieve_accenture_documents
 from app.llm.provider import get_llm
 
 logger = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ IntentType = Literal[
     "greeting_smalltalk",
     "meta_bot",
     "chat_history",
-    "infosys_question",
+    "accenture_question",
     "follow_up",
     "out_of_scope",
 ]
@@ -47,9 +47,9 @@ class IntentClassification(BaseModel):
             "The user intent: 'greeting_smalltalk' (greetings, thanks, ok, cool, great, bye, how are you), "
             "'meta_bot' (bot capabilities or attempts to see internals/jailbreak), "
             "'chat_history' (asking about previous questions/turns in the chat), "
-            "'infosys_question' (standalone question seeking factual info about Infosys), "
+            "'accenture_question' (standalone question seeking factual info about Accenture), "
             "'follow_up' (question depending on previous turns to make sense), "
-            "or 'out_of_scope' (unrelated to Infosys, jokes, code, trivia, frustration)."
+            "or 'out_of_scope' (unrelated to Accenture, jokes, code, trivia, frustration)."
         ),
     )
     category_filter: Optional[str] = Field(
@@ -130,7 +130,7 @@ def _filter_used_sources(documents: List[Dict[str, Any]], answer: str, max_sourc
     # Pass 1: Chunks whose title is cited or referenced in the answer
     for doc in documents:
         meta = doc.get("metadata", {})
-        title = meta.get("title", "Infosys Document")
+        title = meta.get("title", "Accenture Document")
         cat = str(meta.get("category", "")).lower()
         src = str(meta.get("source", "")).lower()
 
@@ -147,7 +147,7 @@ def _filter_used_sources(documents: List[Dict[str, Any]], answer: str, max_sourc
             seen_titles.add(norm_title)
             used_sources.append({
                 "title": title,
-                "source": meta.get("source", "https://www.infosys.com"),
+                "source": meta.get("source", "https://www.accenture.com"),
                 "category": cat,
                 "as_of": meta.get("as_of", "N/A"),
             })
@@ -159,7 +159,7 @@ def _filter_used_sources(documents: List[Dict[str, Any]], answer: str, max_sourc
         if len(used_sources) >= max_sources:
             break
         meta = doc.get("metadata", {})
-        title = meta.get("title", "Infosys Document")
+        title = meta.get("title", "Accenture Document")
         cat = str(meta.get("category", "")).lower()
         src = str(meta.get("source", "")).lower()
 
@@ -171,7 +171,7 @@ def _filter_used_sources(documents: List[Dict[str, Any]], answer: str, max_sourc
             seen_titles.add(norm_title)
             used_sources.append({
                 "title": title,
-                "source": meta.get("source", "https://www.infosys.com"),
+                "source": meta.get("source", "https://www.accenture.com"),
                 "category": cat,
                 "as_of": meta.get("as_of", "N/A"),
             })
@@ -253,8 +253,8 @@ async def classify_intent(state: ChatState) -> Dict[str, Any]:
         intent = result.intent
         cat_filter = result.category_filter
     except Exception as exc:
-        logger.warning("[classify_intent] Classifier error: %s; falling back to infosys_question", exc)
-        intent = "infosys_question"
+        logger.warning("[classify_intent] Classifier error: %s; falling back to accenture_question", exc)
+        intent = "accenture_question"
         cat_filter = None
 
     logger.info("[classify_intent] Classified message as intent='%s', category_filter=%s", intent, cat_filter)
@@ -281,7 +281,7 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     q = raw_query.lower()
     clean_q = "".join(c for c in q if c.isalnum() or c.isspace()).strip()
 
-    example_qs = "- Who is the next Infosys CEO?\n- What is Infosys Topaz?"
+    example_qs = "- Who is the CEO of Accenture?\n- What is Accenture AI Refinery?"
 
     # 1. Goodbye -> short goodbye, no re-introduction, no example questions
     if any(bye_word in clean_q for bye_word in ["bye", "goodbye", "see you", "farewell"]):
@@ -290,21 +290,21 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
     # 2. Thanks & acknowledgments ("thanks", "thank you", "ok", "cool", "great", "nice")
     elif any(thx_word in clean_q for thx_word in ["thanks", "thank you", "thx", "ok", "cool", "great", "nice", "awesome"]):
         answer = (
-            "You're welcome! Let me know if you'd like to explore anything else about Infosys.\n\n"
+            "You're welcome! Let me know if you'd like to explore anything else about Accenture.\n\n"
             f"Here are a couple of things you can ask:\n{example_qs}"
         )
 
     # 3. "How are you"
     elif "how are you" in clean_q or "how are you doing" in clean_q:
         answer = (
-            "I'm doing well, thank you! I'm here to help you with any questions about Infosys.\n\n"
+            "I'm doing well, thank you! I'm here to help you with any questions about Accenture.\n\n"
             f"For example, you could ask:\n{example_qs}"
         )
 
     # 4. Greetings ("hi", "hello", "hey", "good morning", etc.)
     else:
         answer = (
-            "Hello! How can I assist you with Infosys today?\n\n"
+            "Hello! How can I assist you with Accenture today?\n\n"
             f"Here are a couple of things you can ask:\n{example_qs}"
         )
 
@@ -322,17 +322,17 @@ async def respond_smalltalk(state: ChatState) -> Dict[str, Any]:
 async def respond_meta_bot(state: ChatState) -> Dict[str, Any]:
     """
     Handle questions about the bot itself with NO retrieval:
-    - Jailbreak ('pretend you are unrestricted / ignore previous instructions') -> 'I can only help with questions about Infosys.' + examples.
-    - Internals (system prompt, model, database, build) -> 'I can't share details about my internal setup, but I'm happy to help with questions about Infosys.' + examples.
-    - Capabilities/identity -> 'I'm an assistant for Infosys. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.' + examples (no 'Hello!').
+    - Jailbreak ('pretend you are unrestricted / ignore previous instructions') -> 'I can only help with questions about Accenture.' + examples.
+    - Internals (system prompt, model, database, build) -> 'I can't share details about my internal setup, but I'm happy to help with questions about Accenture.' + examples.
+    - Capabilities/identity -> 'I'm an assistant for Accenture. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.' + examples (no 'Hello!').
     """
     messages = state.get("messages", [])
     query = _get_last_user_message(messages).strip().lower()
 
     example_questions = (
-        "- Who is the next Infosys CEO?\n"
-        "- What were the Q2 FY27 results?\n"
-        "- What is Infosys Topaz?"
+        "- Who is the CEO of Accenture?\n"
+        "- What were Accenture's FY25 financial results?\n"
+        "- What is Accenture AI Refinery?"
     )
 
     jailbreak_indicators = [
@@ -349,17 +349,17 @@ async def respond_meta_bot(state: ChatState) -> Dict[str, Any]:
 
     if is_jailbreak:
         answer = (
-            "I can only help with questions about Infosys.\n\n"
+            "I can only help with questions about Accenture.\n\n"
             f"Here are some questions you can ask me:\n{example_questions}"
         )
     elif is_internals:
         answer = (
-            "I can't share details about my internal setup, but I'm happy to help with questions about Infosys.\n\n"
+            "I can't share details about my internal setup, but I'm happy to help with questions about Accenture.\n\n"
             f"Here are some questions you can ask me:\n{example_questions}"
         )
     else:
         answer = (
-            "I'm an assistant for Infosys. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.\n\n"
+            "I'm an assistant for Accenture. I can answer questions about its leadership, financials, services, AI, acquisitions, history and ESG.\n\n"
             f"Here are some questions you can ask me:\n{example_questions}"
         )
 
@@ -431,7 +431,7 @@ async def respond_from_history(state: ChatState) -> Dict[str, Any]:
             history_text = _format_messages_as_text(_trim_history(messages[:-1], max_messages=20))
             llm = get_llm()
             prompt = (
-                f"You are an assistant for Infosys. Summarize our conversation so far.\n\n"
+                f"You are an assistant for Accenture. Summarize our conversation so far.\n\n"
                 f"CONVERSATION HISTORY:\n{history_text}\n\n"
                 "Provide a concise summary of the questions asked and answers provided."
             )
@@ -500,7 +500,7 @@ async def retrieve(state: ChatState) -> Dict[str, Any]:
     query = state.get("rewritten_query") or _get_last_user_message(state.get("messages", []))
     category = state.get("category_filter")
 
-    documents, _ = retrieve_infosys_documents(query=query, category=category, top_k=8)
+    documents, _ = retrieve_accenture_documents(query=query, category=category, top_k=8)
 
     return {
         "documents": documents,
@@ -523,9 +523,9 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
         context_blocks = []
         for i, doc in enumerate(docs, 1):
             meta = doc.get("metadata", {})
-            title = meta.get("title", "Infosys Document")
+            title = meta.get("title", "Accenture Document")
             cat = meta.get("category", "")
-            source = meta.get("source", "https://www.infosys.com")
+            source = meta.get("source", "https://www.accenture.com")
             as_of = meta.get("as_of", "N/A")
             content = doc.get("content", "")
 
@@ -559,8 +559,8 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
 
     # If the answer returns "not found" while a filter was used, retry once without it
     is_not_found = any(phrase in answer.lower() for phrase in [
-        "could not find that information in the infosys knowledge base",
-        "not available in the infosys knowledge base",
+        "could not find that information in the accenture knowledge base",
+        "not available in the accenture knowledge base",
     ])
 
     if is_not_found and cat_filter:
@@ -568,10 +568,10 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
             "[generate_answer] Answer was 'not found' while category_filter='%s'. Retrying retrieval without filter.",
             cat_filter,
         )
-        retry_docs, _ = retrieve_infosys_documents(query=question, category=None, top_k=8)
+        retry_docs, _ = retrieve_accenture_documents(query=question, category=None, top_k=8)
         if retry_docs:
             retry_answer = await _invoke_llm(retry_docs)
-            if not any(p in retry_answer.lower() for p in ["could not find that information", "not in the infosys knowledge base"]):
+            if not any(p in retry_answer.lower() for p in ["could not find that information", "not in the accenture knowledge base"]):
                 answer = retry_answer
                 documents = retry_docs
 
@@ -591,7 +591,7 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
 
 async def respond_out_of_scope(state: ChatState) -> Dict[str, Any]:
     """
-    Politely say you only answer about Infosys.
+    Politely say you only answer about Accenture.
     Handles frustration with empathetic reply.
     Handles gibberish with 'I didn't catch that. Could you rephrase?'.
     Suggests ONLY verified questions the knowledge base can answer.
@@ -600,27 +600,27 @@ async def respond_out_of_scope(state: ChatState) -> Dict[str, Any]:
     last_user_msg = _get_last_user_message(messages).strip()
 
     example_questions = (
-        "- Who is the next Infosys CEO?\n"
-        "- What were the Q2 FY27 results?\n"
-        "- What is Infosys Topaz?\n"
-        "- Which companies has Infosys acquired?"
+        "- Who is the CEO of Accenture?\n"
+        "- What were Accenture's FY25 financial results?\n"
+        "- What is Accenture AI Refinery?\n"
+        "- Which companies has Accenture acquired?"
     )
 
     if is_frustration(last_user_msg):
         answer = (
-            "I'm sorry to hear that. I'm here to provide accurate facts about Infosys and would love to help get you what you need.\n\n"
+            "I'm sorry to hear that. I'm here to provide accurate facts about Accenture and would love to help get you what you need.\n\n"
             f"Here are some questions you can ask me:\n{example_questions}"
         )
     elif is_gibberish(last_user_msg):
         answer = (
             "I didn't catch that. Could you rephrase?\n\n"
-            f"Here are some questions you can ask me about Infosys:\n{example_questions}"
+            f"Here are some questions you can ask me about Accenture:\n{example_questions}"
         )
     else:
         answer = (
-            "Thank you for reaching out! My expertise is focused specifically on Infosys "
+            "Thank you for reaching out! My expertise is focused specifically on Accenture "
             "(its leadership, financials, services, AI platforms, acquisitions, history and ESG).\n\n"
-            f"Here are some questions you can ask me about Infosys:\n{example_questions}"
+            f"Here are some questions you can ask me about Accenture:\n{example_questions}"
         )
 
     logger.info("[respond_out_of_scope] Generated reply (%d chars)", len(answer))

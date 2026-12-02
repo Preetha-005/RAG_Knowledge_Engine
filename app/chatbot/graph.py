@@ -1,5 +1,5 @@
 """
-LangGraph workflow graph for the Infosys AI Chatbot.
+LangGraph workflow graph for the Accenture AI Chatbot.
 
 Graph topology:
     START
@@ -11,7 +11,7 @@ Graph topology:
       ├─ [meta_bot]            ──→ respond_meta_bot ────────────────────→ END
       ├─ [chat_history]        ──→ respond_from_history ──────────────→ END
       ├─ [out_of_scope]        ──→ respond_out_of_scope ──────────────→ END
-      ├─ [infosys_question]    ──→ retrieve ────────→ generate_answer ─→ END
+      ├─ [accenture_question]  ──→ retrieve ────────→ generate_answer ─→ END
       └─ [follow_up]           ──→ rewrite_query ───→ retrieve ────────→ generate_answer ─→ END
 """
 import logging
@@ -49,7 +49,7 @@ def get_checkpointer() -> BaseCheckpointSaver:
 
 def route_by_intent(state: ChatState) -> str:
     """Conditional edge routing from classify_intent based on detected intent."""
-    intent = state.get("intent", "infosys_question")
+    intent = state.get("intent", "accenture_question")
     if intent == "greeting_smalltalk":
         return "respond_smalltalk"
     elif intent == "meta_bot":
@@ -60,7 +60,7 @@ def route_by_intent(state: ChatState) -> str:
         return "rewrite_query"
     elif intent == "out_of_scope":
         return "respond_out_of_scope"
-    else:  # "infosys_question"
+    else:  # "accenture_question"
         return "retrieve"
 
 

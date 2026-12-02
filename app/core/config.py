@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     )
 
     # ── Application Settings ─────────────────────────────────────────────────
-    APP_NAME: str = "InfyOne AI Assistant"
+    APP_NAME: str = "AccyOne AI Assistant"
     APP_ENV: str = "production"
     APP_DEBUG: bool = False
     APP_VERSION: str = "1.0.0"
@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     AUTH_SESSION_EXPIRY_HOURS: int = 24
     AUTH_MAX_LOGIN_ATTEMPTS: int = 5
     AUTH_LOCKOUT_MINUTES: int = 5
-    AUTH_COOKIE_NAME: str = "infyone_session"
+    AUTH_COOKIE_NAME: str = "accyone_session"
 
     # ── Redis Cloud Settings ─────────────────────────────────────────────────
     REDIS_HOST: str = "localhost"
@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     REDIS_PASSWORD: Optional[str] = None
     REDIS_DB: int = 0
     REDIS_SSL: bool = False
-    REDIS_SESSION_TTL: int = 3600   # seconds — 1 hour per session
+    REDIS_SESSION_TTL: int = 3600   # seconds - 1 hour per session
     REDIS_MAX_HISTORY: int = 20     # max message pairs stored per session
     REDIS_URL: Optional[str] = None
 
@@ -64,8 +64,8 @@ class Settings(BaseSettings):
     CHROMA_CLOUD_DATABASE: Optional[str] = None
     CHROMA_TENANT: Optional[str] = None
     CHROMA_DATABASE: Optional[str] = None
-    CHROMA_COLLECTION_NAME: str = "InfyOne"
-    CHROMA_COLLECTION_V2: str = "InfyOne"
+    CHROMA_COLLECTION_NAME: str = "AccyOne"
+    CHROMA_COLLECTION_V2: str = "AccyOne"
     CHROMA_DISTANCE_METRIC: str = "cosine"
     CHROMA_PERSIST_DIRECTORY: str = "./chroma_data"
     CHROMA_MODE: Optional[str] = None
@@ -209,11 +209,11 @@ class Settings(BaseSettings):
         # 4. Default 5 authorized users if none configured in Key Vault
         if not users:
             users = {
-                "admin": "Infosys@2026!",
-                "manager": "InfyManager#1",
-                "developer": "Dev@Infy2026",
-                "analyst": "Analyst$Topaz9",
-                "executive": "Exec*InfyOne99",
+                "admin": "Accenture@2026!",
+                "manager": "AccyManager#1",
+                "developer": "Dev@Accy2026",
+                "analyst": "Analyst$SynOps9",
+                "executive": "Exec*AccyOne99",
             }
 
         return users

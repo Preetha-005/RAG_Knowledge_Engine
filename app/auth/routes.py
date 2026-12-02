@@ -73,7 +73,7 @@ async def login(request: Request, response: Response, body: LoginRequest):
     token = create_session_token(username_clean)
 
     # 4. Set HttpOnly cookie
-    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "infyone_session")
+    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "accyone_session")
     is_prod = getattr(settings, "APP_ENV", "production").lower() == "production"
     max_age_secs = getattr(settings, "AUTH_SESSION_EXPIRY_HOURS", 24) * 3600
 
@@ -92,7 +92,7 @@ async def login(request: Request, response: Response, body: LoginRequest):
         status="success",
         username=username_clean,
         token=token,
-        message="Sign-in successful. Redirecting to InfyOne...",
+        message="Sign-in successful. Redirecting to AccyOne...",
     )
 
 
@@ -101,7 +101,7 @@ async def logout(response: Response):
     """
     Clear session cookie and invalidate current client session.
     """
-    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "infyone_session")
+    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "accyone_session")
     response.delete_cookie(key=cookie_name, path="/")
     return {"status": "success", "message": "Successfully signed out."}
 

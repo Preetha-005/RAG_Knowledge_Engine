@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 """
-Build V2 ChromaDB Collection: InfyOne.
+Build V2 ChromaDB Collection: AccyOne.
 
 Reads knowledge-base records, generates 3072-dimensional
 embeddings using OpenAI text-embedding-3-large, and idempotently populates
-InfyOne in Chroma Cloud.
+AccyOne in Chroma Cloud.
 """
 import argparse
 import json
@@ -100,7 +100,7 @@ def main():
     assert_safe_collection(target_collection, operation="build_v2_collection")
 
     print("\n" + "=" * 65)
-    print("      InfyOne — V2 Collection Builder")
+    print("      AccyOne - V2 Collection Builder")
     print("=" * 65)
     print(f"Target Collection:   {target_collection}")
     print(f"Protected V1:        {PROTECTED_COLLECTION} (GUARANTEED UNTOUCHED)")

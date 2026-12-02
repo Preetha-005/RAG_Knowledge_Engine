@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# .gitignore — Athena Institute AI Chatbot
+# .gitignore - Athena Institute AI Chatbot
 # ═══════════════════════════════════════════════════════════════════════════
 
 # ── Environment / Secrets ─────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ env/
 ENV/
 .env.bak
 
-# ── ChromaDB Data (vector index — can be rebuilt via ingest.py) ───────────────
+# ── ChromaDB Data (vector index - can be rebuilt via ingest.py) ───────────────
 chroma_data/
 
 # ── Testing ───────────────────────────────────────────────────────────────────

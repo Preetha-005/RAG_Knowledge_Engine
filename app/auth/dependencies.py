@@ -18,7 +18,7 @@ def get_current_user(request: Request) -> Optional[str]:
     Extract and verify the current authenticated user from cookie or Authorization header.
     Returns username if valid; None otherwise.
     """
-    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "infyone_session")
+    cookie_name = getattr(settings, "AUTH_COOKIE_NAME", "accyone_session")
 
     # 1. Check HTTP-Only Cookie
     token = request.cookies.get(cookie_name)
@@ -52,7 +52,7 @@ def require_auth(request: Request) -> str:
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Please sign in to access InfyOne.",
+            detail="Authentication required. Please sign in to access AccyOne.",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user

@@ -1,5 +1,5 @@
 """
-Security and Cryptography utilities for InfyOne Chatbot.
+Security and Cryptography utilities for AccyOne Chatbot.
 - Zero-database authentication comparing against Key Vault credentials using constant-time comparison.
 - Cryptographically signed HMAC-SHA256 session tokens.
 - Rolling window brute-force lockout limiter.
