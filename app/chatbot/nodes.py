@@ -610,6 +610,7 @@ async def generate_answer(state: ChatState) -> Dict[str, Any]:
     cat_filter = state.get("category_filter")
 
     async def _invoke_llm(docs: List[Dict[str, Any]]) -> str:
+        """Handle the invoke llm operation."""
         context_blocks = []
         for i, doc in enumerate(docs, 1):
             meta = doc.get("metadata", {})

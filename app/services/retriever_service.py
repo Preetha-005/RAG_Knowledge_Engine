@@ -40,14 +40,17 @@ class RetrievedDocument:
 
     @property
     def title(self) -> str:
+        """Return the document title from its metadata."""
         return self.metadata.get("title", "")
 
     @property
     def category(self) -> str:
+        """Return the document category from its metadata."""
         return self.metadata.get("category", "")
 
     @property
     def document_type(self) -> str:
+        """Return the document type from its metadata."""
         return self.metadata.get("document_type", "")
 
 
@@ -73,6 +76,7 @@ class RetrieverV2:
         default_final_k: int = 5,
         similarity_threshold: float = 0.25,
     ):
+        """Initialize the component and its required dependencies."""
         self.embedding_service = embedding_service or get_embedding_service()
         self.chroma_service = chroma_service or get_chroma_service_v2()
         self.default_candidate_k = default_candidate_k

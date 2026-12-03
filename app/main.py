@@ -88,6 +88,7 @@ app = FastAPI(
 # ── Rate Limiting Middleware ────────────────────────────────────
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
+    """Limit repeated API requests by client IP address."""
     if settings.RATE_LIMIT_PER_MINUTE > 0 and request.url.path.startswith("/api/"):
         client_ip = request.client.host if request.client else "127.0.0.1"
         now = time.time()
@@ -177,6 +178,7 @@ async def root(request: Request):
 
 @app.get("/api/health", tags=["Health"])
 async def health_check():
+    """Return a small service-health response."""
     return {
         "status": "healthy",
         "app": settings.APP_NAME,

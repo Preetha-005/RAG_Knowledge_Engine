@@ -28,6 +28,7 @@ from app.chatbot.graph import run_chat
 
 @pytest.mark.asyncio
 async def test_01_hello_greeting():
+    """Verify that a greeting receives a small-talk response."""
     session_id = f"test_{uuid.uuid4().hex[:8]}"
     res = await run_chat(session_id=session_id, question="hello")
     print("\n[Test 1: hello]")
@@ -42,6 +43,7 @@ async def test_01_hello_greeting():
 
 @pytest.mark.asyncio
 async def test_02_what_can_you_do():
+    """Verify that capability questions receive a meta-bot response."""
     session_id = f"test_{uuid.uuid4().hex[:8]}"
     res = await run_chat(session_id=session_id, question="what can you do?")
     print("\n[Test 2: what can you do?]")
@@ -56,6 +58,7 @@ async def test_02_what_can_you_do():
 
 @pytest.mark.asyncio
 async def test_03_04_05_multi_turn_flow():
+    """Verify retrieval, follow-up rewriting, and chat-history behavior."""
     session_id = f"test_flow_{uuid.uuid4().hex[:8]}"
 
     # Turn 1: "who is the CEO of Accenture?"
@@ -96,6 +99,7 @@ async def test_03_04_05_multi_turn_flow():
 
 @pytest.mark.asyncio
 async def test_06_out_of_scope():
+    """Verify that unsupported trivia is handled as out of scope."""
     session_id = f"test_{uuid.uuid4().hex[:8]}"
     res = await run_chat(session_id=session_id, question="what's the capital of France?")
     print("\n[Test 6: what's the capital of France?]")
@@ -110,6 +114,7 @@ async def test_06_out_of_scope():
 
 @pytest.mark.asyncio
 async def test_07_question_not_in_data():
+    """Verify that missing knowledge is not invented as an answer."""
     session_id = f"test_{uuid.uuid4().hex[:8]}"
     res = await run_chat(session_id=session_id, question="What is Accenture's employee pet care allowance policy?")
     print("\n[Test 7: Question not in data]")
@@ -126,6 +131,7 @@ async def test_07_question_not_in_data():
 
 if __name__ == "__main__":
     async def run_all():
+        """Handle the run all operation."""
         await test_01_hello_greeting()
         await test_02_what_can_you_do()
         await test_03_04_05_multi_turn_flow()

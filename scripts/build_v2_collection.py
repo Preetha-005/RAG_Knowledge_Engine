@@ -87,6 +87,7 @@ def validate_source_records(records: List[Dict[str, Any]]) -> None:
 
 
 def main():
+    """Run the command-line entry point for this script."""
     parser = argparse.ArgumentParser(description="Ingest V2 Knowledge Base into ChromaDB")
     parser.add_argument(
         "--reset",

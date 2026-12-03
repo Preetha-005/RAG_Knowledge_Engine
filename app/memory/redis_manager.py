@@ -22,6 +22,7 @@ class RedisManager:
     """Async Redis wrapper for session / conversation state."""
 
     def __init__(self) -> None:
+        """Initialize the component and its required dependencies."""
         self._client: Optional[aioredis.Redis] = None
 
     async def connect(self) -> None:
@@ -71,6 +72,7 @@ class RedisManager:
         return False
 
     def _key(self, session_id: str) -> str:
+        """Build a Redis key for a conversation session."""
         return f"{_SESSION_PREFIX}{session_id}"
 
     async def get_history(self, session_id: str) -> list[dict]:

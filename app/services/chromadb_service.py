@@ -45,6 +45,7 @@ class ChromaServiceV2:
         collection_name: Optional[str] = None,
         distance_metric: str = "cosine",
     ):
+        """Initialize the component and its required dependencies."""
         self.collection_name = (
             collection_name
             or os.getenv("CHROMA_COLLECTION_NAME")

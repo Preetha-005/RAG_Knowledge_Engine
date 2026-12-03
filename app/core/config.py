@@ -111,6 +111,7 @@ class Settings(BaseSettings):
     @field_validator("APP_ALLOWED_HOSTS", "APP_CORS_ORIGINS", mode="before")
     @classmethod
     def parse_json_or_list(cls, v):
+        """Accept a JSON list or comma-separated value for settings."""
         if isinstance(v, str):
             v = v.strip()
             if v.startswith("[") and v.endswith("]"):
@@ -124,12 +125,14 @@ class Settings(BaseSettings):
     # ── Derived & compatibility properties ───────────────────────────────────
     @property
     def cors_origins(self) -> List[str]:
+        """Return the configured CORS origins."""
         if isinstance(self.APP_CORS_ORIGINS, list):
             return self.APP_CORS_ORIGINS
         return ["*"]
 
     @property
     def allowed_hosts(self) -> List[str]:
+        """Return the configured allowed-host names."""
         if isinstance(self.APP_ALLOWED_HOSTS, list):
             hosts = list(self.APP_ALLOWED_HOSTS)
             if "testserver" not in hosts and "*" not in hosts:
@@ -139,30 +142,37 @@ class Settings(BaseSettings):
 
     @property
     def use_azure(self) -> bool:
+        """Return whether Azure OpenAI configuration is enabled."""
         return bool(self.AZURE_OPENAI_API_KEY and self.AZURE_OPENAI_ENDPOINT)
 
     @property
     def DEBUG(self) -> bool:
+        """Return whether debug mode is enabled."""
         return self.APP_DEBUG
 
     @property
     def HOST(self) -> str:
+        """Return the host address for the application server."""
         return self.APP_HOST
 
     @property
     def effective_port(self) -> int:
+        """Return the effective application server port."""
         return self.PORT if self.PORT is not None else self.APP_PORT
 
     @property
     def ALLOWED_ORIGINS(self) -> List[str]:
+        """Return the origin URLs permitted by CORS."""
         return self.cors_origins
 
     @property
     def RETRIEVAL_K(self) -> int:
+        """Return the configured number of documents to retrieve."""
         return self.KNOWLEDGE_SEARCH_TOP_K
 
     @property
     def SIMILARITY_THRESHOLD(self) -> float:
+        """Return the minimum retrieval similarity score."""
         return self.KNOWLEDGE_SIMILARITY_THRESHOLD
 
     def get_auth_users(self) -> dict:

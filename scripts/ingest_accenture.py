@@ -35,6 +35,7 @@ logger = logging.getLogger("ingest_accenture")
 
 
 def main():
+    """Run the command-line entry point for this script."""
     parser = argparse.ArgumentParser(description="Ingest Accenture Knowledge Base into ChromaDB AccyOne collection")
     parser.add_argument(
         "--file",

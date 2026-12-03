@@ -17,6 +17,7 @@ class JSONFormatter(logging.Formatter):
     """Formats log records as single-line JSON objects."""
 
     def format(self, record: logging.LogRecord) -> str:
+        """Format a log record into a readable text entry."""
         log_obj = {
             "timestamp": self.formatTime(record, self.datefmt or "%Y-%m-%dT%H:%M:%S"),
             "level": record.levelname,

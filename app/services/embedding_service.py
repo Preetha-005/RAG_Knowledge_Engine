@@ -26,6 +26,7 @@ class EmbeddingServiceV2:
         api_key: Optional[str] = None,
         batch_size: int = 100,
     ):
+        """Initialize the component and its required dependencies."""
         self.model_name = (
             model_name
             or os.getenv("EMBEDDING_MODEL")

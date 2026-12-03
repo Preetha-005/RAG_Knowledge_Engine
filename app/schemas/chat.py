@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
     @field_validator("message")
     @classmethod
     def strip_message(cls, v: str) -> str:
+        """Remove surrounding whitespace from a chat message."""
         stripped = v.strip()
         if not stripped:
             raise ValueError("Message cannot be empty or whitespace only.")

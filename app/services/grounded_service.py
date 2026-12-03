@@ -43,6 +43,7 @@ class GroundedGeneratorV2:
         api_key: Optional[str] = None,
         temperature: float = 0.0,  # 0.0 for deterministic, fact-grounded responses
     ):
+        """Initialize the component and its required dependencies."""
         self.model_name = (
             model_name
             or os.getenv("OPENAI_MODEL")
@@ -97,4 +98,5 @@ class GroundedGeneratorV2:
 
 
 def get_grounded_generator_v2() -> GroundedGeneratorV2:
+    """Return the shared grounded-answer generator."""
     return GroundedGeneratorV2()

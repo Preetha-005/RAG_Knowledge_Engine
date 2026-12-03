@@ -119,6 +119,7 @@ class BruteForceLimiter:
     """
 
     def __init__(self, max_attempts: int = 5, lockout_minutes: int = 5):
+        """Initialize the component and its required dependencies."""
         self.max_attempts = max_attempts
         self.lockout_seconds = lockout_minutes * 60
         self._failures: Dict[str, List[float]] = {}
